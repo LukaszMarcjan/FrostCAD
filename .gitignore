@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+/build/
+/dist/
+# local data, experiment outputs and checkpoints (repository root only)
+/data/
+/runs/
+/out/
+/checkpoints/
+# outputs of the paper scripts written next to them
+/paper/figures/data/
+/paper/gcr_router/cache/
+/paper/gcr_router/results/
+/paper/gcr_router/results_gcr.json
+/paper/gcr_router/*_gcr.tex

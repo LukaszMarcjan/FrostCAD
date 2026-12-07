@@ -1,0 +1,23 @@
+#!/bin/bash
+#BSUB -q normal
+#BSUB -gpu "num=1:gmodel=NVIDIAL40:mode=exclusive_process"
+# resources: original line kept for reference -- #BSUB -n 8
+#BSUB -n 4
+#BSUB -R "span[hosts=1]"
+# resources: original line kept for reference -- #BSUB -R "rusage[mem=64000]"
+#BSUB -R "rusage[mem=24000]"
+# resources: original line kept for reference -- #BSUB -W 12:00
+#BSUB -W 08:00
+# Measured: images are uint8 in RAM, the bank holds 0.9 GB (MPDD) to 2.6 GB (VisA, DAGM) of
+# them; one expert lives at a time. Earlier LSF logs show 1 core used on MPDD/DAGM and 5-7 on
+# MVTec/VisA. WideResNet-50 banks need more: pass -R "span[hosts=1] rusage[mem=48000]" on bsub.
+# A bank resumes from its saved experts, so a job that hits the wall time can be resubmitted.
+# Logs: pass -o/-e on the bsub command line (LSF does not expand $HOME here).
+#
+# One expert bank: one detector family x one benchmark x one seed.
+# See _run_expert_bank_body.sh and scripts/run_expert_bank.py.
+set -euo pipefail
+if [ -z "${REPO:-}" ]; then
+  if [ -f "$PWD/scripts/run_expert_bank.py" ]; then REPO="$PWD"; else REPO="$HOME/frozen-expert-pools"; fi
+fi
+source "$REPO/scripts/cluster/_run_expert_bank_body.sh"

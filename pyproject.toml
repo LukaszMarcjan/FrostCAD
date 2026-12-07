@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "frozen-expert-pools"
+description = "Code for the paper FreeCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels"
+version = "1.0.0"
+readme = "README.md"
+license = { text = "MIT License" }
+requires-python = ">=3.10"
+# The importable package `fepools` is a vendored subset of an MIT-licensed library
+# (name withheld for the double-blind review). See README.md, "Dependency choice".
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.10",
+    "scikit-learn>=1.5",
+    "pydantic>=2.6",
+    "Pillow>=9.0",
+    "torch>=2.1,<3.0",
+    "torchvision>=0.16,<1.0",
+    # STFPM continual baselines need train_mode_on_fit=True with Lightning >= 2.2 (see README).
+    "pytorch-lightning>=2.2",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+# UCAD baseline (frozen ViT-B/16 features and SAM structure maps).
+ucad = [
+    "timm>=0.9.0,<2.0",
+    "segment-anything @ https://github.com/facebookresearch/segment-anything/archive/6fdee8f2727f4506cfbbe553e23b895e27956588.zip",
+]
+# ReplayCAD baseline (latent diffusion replay with SAM masks).
+replaycad = [
+    "torch>=2.6.0,<3.0",
+    "torchvision>=0.21.0,<1.0",
+    "diffusers==0.31.0",
+    "transformers>=4.44.0,<5.0",
+    "accelerate>=0.34.0,<2.0",
+    "safetensors>=0.4.0",
+    "segment-anything @ https://github.com/facebookresearch/segment-anything/archive/6fdee8f2727f4506cfbbe553e23b895e27956588.zip",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/fepools"]
+
+[tool.black]
+line-length = 120
