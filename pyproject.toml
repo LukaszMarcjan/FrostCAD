@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "frozen-expert-pools"
-description = "Code for the paper FreeCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels"
+description = "Code for the paper FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels"
 version = "1.0.0"
 readme = "README.md"
 license = { text = "MIT License" }

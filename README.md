@@ -1,6 +1,6 @@
-# FreeCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels
+# FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels
 
-Code for the paper "FreeCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection
+Code for the paper "FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection
 Without Task Labels".
 
 ## What the method does
