@@ -53,16 +53,8 @@ scripts/             experiment runners
   run_multi_expert_bytes.py       standalone UCAD and ReplayCAD runs (with run_multi_expert_v2.py)
   run_router_ablation.py          router ablation
   run_continual_visual_ad*.py, cl_factory.py   shared runner code loaded by the scripts above
+  gcr_router/                     routing rule of GCR on the same frozen experts
   reproduce.sh                    commands of every experiment in the paper
-paper/               table and figure generators (code only; they read the outputs of the runners)
-  paper_numbers.py   decisions and evaluation on the expert sets -> out/results/*.json
-  halves_json.py     update-or-duplicate summary -> out/halves.json
-  gen_tables.py      LaTeX tables of the paper
-  collect.py         readable dump of out/results (mean and standard deviation over seeds)
-  extract_table.py   print one table of the generated file by its label
-  bwt/               backward transfer (tab:bwt)
-  figures/           fig:method and fig:example
-  gcr_router/        routing rule of GCR on the stored experts (router comparison)
 ```
 
 ## Dependency choice: vendored pyCLAD subset
@@ -79,7 +71,7 @@ package name `pyclad`, so the code runs unchanged. The pyCLAD MIT license and it
 notice are kept in `LICENSE`.
 
 The copied code is unchanged except for paths (file paths in docstrings, the default dataset and
-output locations of the scripts, the default input locations of the paper scripts) and the
+output locations of the scripts, the default input locations of the evaluation) and the
 removal of a reference to earlier work from one docstring in `bank_policies.py`. The UCAD
 contrastive loss is rewritten from the paper and gives the same values. Only what
 the paper uses is kept: the runners' model table lists the six detectors of the paper (PaDiM,
@@ -87,8 +79,7 @@ PatchCore, CFA, FastFlow, STFPM, UCAD; ReplayCAD runs as a strategy), and the ro
 of the multi-expert runner that the paper does not use were removed (the paper's runs use
 `--router min_score --corrections v1`, whose results are unchanged by this removal). The readers
 of the runners' optional manifest-based dataset mode are not included; choosing it raises an
-import error. The routing rule of GCR is implemented offline in `paper/gcr_router` (see "Tables
-and figures of the paper").
+import error. The routing rule of GCR is implemented in `scripts/gcr_router`.
 
 ## Installation
 
@@ -97,7 +88,7 @@ Python 3.10 or newer (tested with 3.12).
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -e .                 # expert sets, decisions, single continual detectors, tables, figures
+pip install -e .                 # expert sets, decisions, single continual detectors, router ablation
 pip install -e ".[ucad]"         # optional: UCAD baseline (timm, segment-anything)
 pip install -e ".[replaycad]"    # optional: ReplayCAD baseline (diffusers, transformers, segment-anything)
 ```
@@ -239,18 +230,20 @@ every ResNet-18 set, and contamination 0.05 and 0.10 on the first seed
 `src/pyclad/analysis/bank_policies.py` implements the domain router, the minimum-score rule
 with calibration on the training or held-out images, task-identity routing, conformal alarms,
 Benjamini-Hochberg masks, the domain test and the minimum-score growth rule, and assembles
-single-family and five-family pools from the expert sets of one seed. `paper/paper_numbers.py`
-runs it for every benchmark, variant and seed found under `runs/bank` and writes one JSON per
-group into `out/results/`:
+single-family and five-family pools from the expert sets of one seed. One command evaluates every
+benchmark, variant and seed found under `runs/bank`, together with the update-or-duplicate runs
+and the router ablation:
 
 ```bash
-python paper/paper_numbers.py runs/bank out/results 6          # 6 worker processes
-OUT=out/halves.json python paper/halves_json.py                  # update or duplicate (run from the repo root)
-python paper/collect.py out/results                              # readable summary
-python -m pyclad.analysis.bank_policies --root runs/bank --out out/bank_summary.md   # Markdown report
+python -m pyclad.analysis.bank_policies --root runs/bank --out runs/evaluation.md
 ```
 
-Parameters (tab:hparams) are the defaults of these scripts: alpha = 0.05, q = 0.05, batch of
+It prints image and pixel AUROC, routing accuracy, false-alarm and false-discovery rates, growth
+decisions, memory and fit time as mean and standard deviation over the seeds, and writes the same
+report to `--out`. The recorded scores, maps and descriptors in `runs/bank` can be used directly
+for other analyses.
+
+The parameters of the paper are the defaults: alpha = 0.05, q = 0.05, batch of
 16 images for growth decisions, 200 null draws with theta = 2 Q_0.99, held-out fraction 0.2,
 maps at 112 x 112.
 
@@ -264,7 +257,7 @@ python scripts/run_continual_visual_ad_cl.py --model padim --strategy cl --bench
     --pixel-threshold-mode train-quantile --pixel-threshold-quantile 0.95 \
     --output-dir runs/cl_baselines/mpdd/resnet18/padim_cl_buf0.2
 
-# STFPM needs train_mode_on_fit; the tag _bnfix is the directory name that the table scripts read
+# STFPM needs train_mode_on_fit; the tag _bnfix marks these runs
 python scripts/run_continual_visual_ad_cl.py --model stfpm --strategy naive --benchmark mpdd \
     --backbone resnet18 --pretrained --batch-size 32 --epochs 50 --n-runs 1 --seed-offset 0 \
     --master-seed 123 --replay-buffer-fraction 0.2 --device cuda:0 --eval-level both \
@@ -284,59 +277,24 @@ python scripts/run_router_ablation.py --benchmarks mpdd --seed-offset 0 --backbo
 `scripts/reproduce.sh` holds every configuration of the paper. `DRY_RUN=1` prints the exact
 commands without running them.
 
-## Tables and figures of the paper
+The runners write one JSON per run with the AUROC on every product after every task
+(`metric_matrix`). The backward transfer in the paper is computed from this matrix as in GEM
+(Lopez-Paz and Ranzato, 2017): the mean over all products but the last of the final AUROC minus
+the AUROC right after the product was learned. The backward transfer that pyCLAD writes into the
+same JSON has a different normalization.
 
-The repository contains code only, no result file. The tables and figures are built from the
-outputs of the runs above: the expert sets in `runs/bank`, the run directories of the single
-continual detectors, UCAD, ReplayCAD and the router ablation in `runs/`, and the files that
-`paper_numbers.py` and `halves_json.py` write to `out/`. All commands run from the repository
-root.
+**GCR routing rule.** `scripts/gcr_router/` replaces the domain router by the routing rule of GCR
+(Chae et al., arXiv:2601.01856) on the same frozen experts: K = 196 greedy k-center patch
+prototypes per product, M_r = 32 random routing tokens, summed squared distance to the nearest
+prototype. The tokens come from the ImageNet ResNet-18 of the experts (layer 2 averaged to the
+14 x 14 grid of layer 3, concatenated with layer 3) in place of GCR's OpenCLIP ViT-B/16. The
+docstring of `gcr_common.py` lists the details. It needs the ResNet-18 expert sets and the router
+ablation of all three seeds:
 
 ```bash
-mkdir -p out
-python paper/paper_numbers.py runs/bank out/results 6
-OUT=out/halves.json python paper/halves_json.py
-python paper/gen_tables.py out/results out/halves.json out/tables.tex
-python paper/extract_table.py out/tables.tex tab:routing        # print one table
-python paper/bwt/compute_bwt.py --repo . --results out/results --out out/bwt
+python scripts/gcr_router/extract_features.py       # tokens and prototypes, about 1.4 GB
+python scripts/gcr_router/route_and_evaluate.py     # writes runs/gcr_router/*.json
 ```
-
-| Label | Command | Reads |
-|---|---|---|
-| tab:hparams | none (static table; the values are the script defaults listed above) | |
-| tab:routing, tab:alarms, tab:masks, tab:contam, tab:growth, tab:cost | `gen_tables.py`, then `extract_table.py out/tables.tex <label>` | `out/results` |
-| tab:halves | same | `out/halves.json` |
-| tab:baselines, tab:backbone | same | `out/results`, `runs/` (single continual detectors, UCAD, ReplayCAD) |
-| tab:bwt | `compute_bwt.py` as above, writes `out/bwt/table_bwt.tex` | `runs/bank`, `runs/` |
-| GCR routing rule (router comparison) | `python paper/gcr_router/extract_features.py`, then `python paper/gcr_router/route_and_evaluate.py` | `runs/bank`, `runs/router_ablation`, the datasets in `data/` |
-| fig:method | `python paper/figures/make_workflow.py --out out/workflow.pdf` | `runs/bank/mvtec/resnet18/padim/offset_0`, MVTec AD |
-| fig:example (a) | `python paper/figures/make_example_image.py out` | MVTec AD |
-| fig:example (b) | `python paper/figures/make_example_scores_v3.py out runs/bank/mvtec/resnet18` | `runs/bank` |
-
-Notes:
-
-- `out/tables.tex` also holds `tab:pools`, `tab:coreset` and `tab:router` (router ablation),
-  whose numbers are quoted in the text of the paper.
-- The tables use `\best{}` (bold) and `\pending{}` (gray, a cell with fewer than three
-  completed seeds), e.g. `\newcommand{\best}[1]{\textbf{#1}}` and
-  `\newcommand{\pending}[1]{\textcolor{gray}{#1}}`.
-- `gen_tables.py` reads the run directories under `runs/` of the repository root; set
-  `PYCLAD_REPO=DIR` to read them under `DIR/runs` instead.
-- `compute_bwt.py` re-evaluates every pool after every learning step from the expert sets and
-  checks the last step against `out/results`; `--article PATH` also checks the values of
-  tab:baselines in a LaTeX file.
-- `paper/gcr_router/` replaces the domain router by the routing rule of GCR (Chae et al.,
-  arXiv:2601.01856) on the same frozen experts: K = 196 greedy k-center patch prototypes per
-  product, M_r = 32 random routing tokens, summed squared distance to the nearest prototype.
-  The tokens come from the ImageNet ResNet-18 of the experts (layer 2 averaged to the 14 x 14
-  grid of layer 3, concatenated with layer 3) in place of GCR's OpenCLIP ViT-B/16. The docstring
-  of `gcr_common.py` lists the details of the rule. `extract_features.py` caches tokens and
-  prototype banks in `paper/gcr_router/cache` (about 1.4 GB for the five benchmarks);
-  `route_and_evaluate.py` routes, evaluates, writes `paper/gcr_router/results*` and the LaTeX
-  rows, and checks the centroid router against `runs/router_ablation`.
-- `make_workflow.py` takes `--bank` and `--images` to point to other locations.
-  `paper/figures/make_example_extract.py` copies the image scores that fig:example (b) needs
-  from the expert sets.
 
 ## Expected runtime and hardware
 
@@ -347,9 +305,7 @@ Notes:
 | Single continual detector, one seed | 1 GPU, 8 cores, 64 GB RAM | under 3 h on MVTec AD and VisA |
 | UCAD or ReplayCAD, one seed | 1 GPU (L40 or H100), 64 GB RAM | ReplayCAD reduced on MVTec AD about 26 h on an L40; DAGM with an evaluation after every task 55 to 60 h |
 | Router ablation, one job | 1 GPU, 16 GB RAM | 1 to 2 min per benchmark, 6 min for the joint stream (descriptors and linear classifiers only), plus image loading |
-| `paper_numbers.py` | CPU | about 20 s for MPDD and BTech, one seed (2 workers); minutes per group on the larger benchmarks |
-| Tables, BWT from JSON, fig:example | CPU | seconds |
-| `compute_bwt.py`, `make_workflow.py` | CPU | about 10 s each, given the expert sets |
+| `bank_policies` | CPU | about 20 s for MPDD and BTech, one seed; minutes per seed on the larger benchmarks |
 
 ## Reproduce all experiments
 
@@ -359,7 +315,7 @@ Notes:
 export PYCLAD_VISUAL_DATASETS_ROOT=$PWD/data
 DRY_RUN=1 bash scripts/reproduce.sh all      # print every command
 bash scripts/reproduce.sh experts            # then coreset, halves, contamination, baselines,
-                                             # ucad, replaycad, router, gcr, tables
+                                             # ucad, replaycad, router, gcr, evaluate
 ```
 
 The full set takes many GPU days. `BENCHES`, `FAMILIES`, `BACKBONES` and `SEEDS` select a part of

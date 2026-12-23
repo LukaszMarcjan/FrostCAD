@@ -1,18 +1,18 @@
 """Step 1: ResNet-18 patch tokens and GCR prototype banks per benchmark, cached to .npz.
 
-    python paper/gcr_router/extract_features.py [mvtec visa mpdd dagm]
+    python scripts/gcr_router/extract_features.py [mvtec visa mpdd dagm btech]
 
 Per benchmark it loads the images exactly as run_expert_bank.py / run_router_ablation.py do
 (registered dataset loader, 224 x 224 RGB, numpy; one category at a time, which gives bit-identical
 images and keeps memory low), checks that the test order and labels equal the expert banks'
-meta.npz, and writes
+meta.npz, and writes to runs/gcr_router
   cache/<bench>_test_tokens.npz  test descriptors (N, 960) float32, test_task, test_label and, when
                                  the disk has room, the test tokens (N, 196, 384) float16
   cache/<bench>_banks.npz        per seed offset: GCR banks (T, 196, 384) float32, built by greedy
                                  k-center (K = 196, seed + 777) from the tokens of the task's fit
                                  split only (meta fit_idx_t of that offset); train descriptors (960-d)
 Training tokens are never stored; they only build the banks. Test tokens are skipped when they would
-leave less than MIN_FREE_GB on the disk (DAGM, 8050 test images, on this machine);
+leave less than MIN_FREE_GB on the disk;
 route_and_evaluate.py then re-encodes that benchmark's test images (test_tokens()).
 Reruns skip a benchmark whose two cache files exist.
 """

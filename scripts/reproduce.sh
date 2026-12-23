@@ -13,8 +13,8 @@
 #   ucad           UCAD (needs the SAM checkpoint)
 #   replaycad      ReplayCAD, reduced protocol (needs the SAM checkpoint)
 #   router         router ablation (after experts)
-#   gcr            routing rule of GCR (after experts and router)
-#   tables         decisions, evaluation and tables of the paper (after all other parts)
+#   gcr            routing rule of GCR on the same experts, all three seeds (after experts and router)
+#   evaluate       routing, alarms, masks and growth of every pool (after experts; also reports halves and router)
 #   all            everything above
 #
 # The full set takes many GPU days. These variables select a part of it:
@@ -211,26 +211,25 @@ router_run() {  # OFFSET BENCHMARK...
 
 part_router() {
   local joint=1
-  for bench in mvtec visa mpdd dagm; do
-    if has "$BENCHES" "$bench"; then for s in $SEEDS; do router_run "$s" "$bench"; done; else joint=0; fi
-  done
+  for bench in $BENCHES; do for s in $SEEDS; do router_run "$s" "$bench"; done; done
+  for bench in mvtec visa mpdd dagm; do has "$BENCHES" "$bench" || joint=0; done
   if [ "$joint" = 1 ]; then for s in $SEEDS; do router_run "$s" mvtec visa mpdd dagm; done; fi
 }
 
 part_gcr() {
-  run "$PYTHON" paper/gcr_router/extract_features.py
-  run "$PYTHON" paper/gcr_router/route_and_evaluate.py
+  local only=""   # all five benchmarks and the joint stream, unless BENCHES selects a part
+  for bench in mvtec visa mpdd dagm btech; do has "$BENCHES" "$bench" || only="$BENCHES"; done
+  # shellcheck disable=SC2086
+  run "$PYTHON" scripts/gcr_router/extract_features.py $only
+  # shellcheck disable=SC2086
+  run "$PYTHON" scripts/gcr_router/route_and_evaluate.py $only
 }
 
-part_tables() {
-  run mkdir -p out
-  run "$PYTHON" paper/paper_numbers.py runs/bank out/results 6
-  run env OUT=out/halves.json "$PYTHON" paper/halves_json.py
-  run "$PYTHON" paper/gen_tables.py out/results out/halves.json out/tables.tex
-  run "$PYTHON" paper/bwt/compute_bwt.py --repo . --results out/results --out out/bwt
+part_evaluate() {
+  run "$PYTHON" -m pyclad.analysis.bank_policies --root runs/bank --out runs/evaluation.md
 }
 
-PARTS="experts coreset halves contamination baselines ucad replaycad router gcr tables"
+PARTS="experts coreset halves contamination baselines ucad replaycad router gcr evaluate"
 if [ "$PART" = all ]; then
   for part in $PARTS; do "part_$part"; done
 elif [ -n "$PART" ] && has "$PARTS" "$PART"; then

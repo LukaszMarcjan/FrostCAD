@@ -26,7 +26,6 @@ dependencies = [
     "torchvision>=0.16,<1.0",
     # STFPM continual baselines need train_mode_on_fit=True with Lightning >= 2.2 (see README).
     "pytorch-lightning>=2.2",
-    "matplotlib>=3.7",
 ]
 
 [project.optional-dependencies]

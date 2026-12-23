@@ -52,11 +52,11 @@ no code is copied. Please cite the papers when you use these baselines.
 | `src/pyclad/models/draem/simulator.py` | DRAEM anomaly simulator | [Zavrtanik et al., ICCV 2021](https://arxiv.org/abs/2108.07610); https://github.com/VitjanZ/DRAEM (MIT) |
 | `src/pyclad/models/ucad/` | UCAD, including its structure contrastive loss written from the paper | Liu et al., AAAI 2024 |
 | `src/pyclad/strategies/replaycad/` | ReplayCAD, built on Hugging Face Diffusers | Hu et al., IJCAI 2025 |
-| `paper/gcr_router/` | routing rule of GCR, written from the method so that it reproduces the authors' public release | Chae et al., arXiv:2601.01856 |
+| `scripts/gcr_router/` | routing rule of GCR, written from the method so that it reproduces the authors' public release | Chae et al., arXiv:2601.01856 |
 
 ## Libraries installed as dependencies
 
-PyTorch, torchvision, NumPy, SciPy, scikit-learn, pydantic, Pillow, PyTorch Lightning and
-matplotlib, plus timm, segment-anything, diffusers, transformers, accelerate and safetensors for
+PyTorch, torchvision, NumPy, SciPy, scikit-learn, pydantic, Pillow and PyTorch Lightning,
+plus timm, segment-anything, diffusers, transformers, accelerate and safetensors for
 the UCAD and ReplayCAD baselines. They are installed by `pip` under their own licenses and are not
 part of this repository.

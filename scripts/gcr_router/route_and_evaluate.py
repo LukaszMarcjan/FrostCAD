@@ -1,8 +1,8 @@
-"""Step 2: GCR's routing rule on the cached tokens, evaluated like the router ablation (tab:router).
+"""Step 2: GCR's routing rule on the cached tokens, evaluated like the router ablation.
 
-    python paper/gcr_router/route_and_evaluate.py
+    python scripts/gcr_router/route_and_evaluate.py [mvtec visa mpdd dagm btech]
 
-Needs cache/<bench>_test_tokens.npz and cache/<bench>_banks.npz from extract_features.py. For each
+Needs the cache of extract_features.py, the ResNet-18 expert sets and the router ablation. For each
 of the five benchmarks and the joint 43-product stream (mvtec+visa+mpdd+dagm), and each seed offset:
   * GCR rule: all test images of the stream in task order, unshuffled batches of 32; per batch one
     random draw of M_r = 32 of the 196 token positions (CPU torch.Generator seeded with the run seed,
@@ -13,8 +13,8 @@ of the five benchmarks and the joint 43-product stream (mvtec+visa+mpdd+dagm), a
     this file's evaluate(); every number must equal runs/router_ablation/*.json exactly.
   * Sanity check B: the centroid router is re-computed from this pipeline's own images and 960-d
     descriptors (same budget sub-sampling draws as run_router_ablation.py); decisions are compared.
-Writes results/<stream>_resnet18_offset_<o>.json + .chosen.npz, results_gcr.json, rows_gcr.tex,
-pools_gcr.tex.
+Writes runs/gcr_router/<stream>_resnet18_offset_<o>.json and .chosen.npz. With benchmark names as
+arguments only those benchmarks are evaluated, without the joint stream.
 """
 from __future__ import annotations
 
@@ -115,13 +115,9 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
     G.ensure_dirs()
     seeds = G.run_seeds()
-    only = sys.argv[1:]  # e.g. "mpdd": a quick partial run, no tables written
-    if only == ["--tables"]:  # rebuild results_gcr.json and the .tex files from results/*.json
-        return write_outputs(summary_from_results())
+    only = sys.argv[1:]
     caches = {b: load_cache(b) for b in (only or G.BENCHMARKS)}
     streams = [[b] for b in only] if only else [[b] for b in G.BENCHMARKS] + [G.STREAM]
-    summary = {"streams": {}, "sanity": {}, "timing": {}}
-    t_all = time.time()
     for benches in streams:
         tag = G.stream_tag(benches)
         tasks = [f"{b}/{n}" for b in benches for n in caches[b]["concepts"]]
@@ -173,7 +169,6 @@ def main():
             result["sanity"] = {"A_stored_centroid_max_abs_diff": max(dA.values()), "A_diffs": dA,
                                 "B_recomputed_centroid_decision_agreement": agree,
                                 "B_recomputed_centroid_decisions_differing": int((chosen[CENTROID_RECOMP] != chosen[CENTROID_STORED]).sum())}
-            summary["sanity"][f"{tag}/offset_{o}"] = result["sanity"]
             out = G.RESULTS / f"{tag}_resnet18_offset_{o}.json"
             np.savez_compressed(str(out).replace(".json", ".chosen.npz"), task=task, label=y,
                                 **{f"router::{k}": v for k, v in chosen.items()})
@@ -184,146 +179,6 @@ def main():
                         "B agreement %.4f | route %.2f ms/img", tag, o, e["acc_normal"], e["acc_anomalous"],
                         e["wrong_benchmark_share"], {k: round(v, 3) for k, v in e["auroc"].items()},
                         result["sanity"]["A_stored_centroid_max_abs_diff"], agree, result["gcr"]["routing_ms_per_image_cpu"])
-            summary["streams"].setdefault(tag, []).append(result)
-    summary["timing"]["route_and_evaluate_s"] = time.time() - t_all
-    summary["timing"]["extract"] = {b: caches[b]["timing"] for b in caches}
-    if not only:
-        write_outputs(summary)
-
-
-def mean_of(ds, router, key, pool=None):
-    if pool is None:
-        v = [d["routers"][router][key] for d in ds]
-    else:
-        v = [d["routers"][router]["auroc"].get(pool) for d in ds]
-    v = [x for x in v if x is not None]
-    return float(np.mean(v)) if len(v) == len(ds) else None
-
-
-def row(label, streams, router):
-    """One tab:router row, formatted exactly as gen_tables.py formats its rows."""
-    cells = []
-    for b in G.BENCHMARKS:
-        ds = streams.get(b, [])
-        if len(ds) < 3:
-            cells.append("-- & --"); continue
-        an, aa = mean_of(ds, router, "acc_normal"), mean_of(ds, router, "acc_anomalous")
-        au = mean_of(ds, router, None, pool="5-family")
-        cells.append(f"{an:.2f} / {aa:.2f} & " + (f"{au:.3f}" if au is not None else "--"))
-    ds = streams.get(G.stream_tag(G.STREAM), [])
-    if len(ds) == 3:
-        an, aa = mean_of(ds, router, "acc_normal"), mean_of(ds, router, "acc_anomalous")
-        wb = float(np.mean([d["routers"][router].get("wrong_benchmark_share") or 0.0 for d in ds]))
-        cells.append(f"{an:.2f} / {aa:.2f} & {wb:.3f}")
-    else:
-        cells.append("-- & --")
-    return f"{label} & " + " & ".join(cells) + r" \\"
-
-
-def gen_tables_centroid_row():
-    """The centroid row as paper/gen_tables.py builds it from runs/router_ablation."""
-    import collections
-    import glob
-
-    RA = collections.defaultdict(list)
-    for f in sorted(glob.glob(str(G.ABLATION / "*_resnet18_offset_*.json"))):
-        d = json.load(open(f))
-        RA["+".join(d["benchmarks"])].append(d)
-    return row("Nearest centroid (ours)", RA, "centroid")
-
-
-def summary_from_results():
-    summary = {"streams": {}, "sanity": {}, "timing": {}}
-    for benches in [[b] for b in G.BENCHMARKS] + [G.STREAM]:
-        tag = G.stream_tag(benches)
-        for o in G.OFFSETS:
-            d = json.load(open(G.RESULTS / f"{tag}_resnet18_offset_{o}.json"))
-            summary["streams"].setdefault(tag, []).append(d)
-            summary["sanity"][f"{tag}/offset_{o}"] = d["sanity"]
-    summary["timing"]["extract"] = {b: json.loads(str(np.load(G.CACHE / f"{b}_banks.npz")["timing"])) for b in G.BENCHMARKS}
-    log = G.RESULTS / "route_and_evaluate.log"
-    if log.exists():
-        import re
-        stamps = re.findall(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)", log.read_text(), flags=re.M)
-        if len(stamps) > 1:
-            from datetime import datetime
-            f = "%Y-%m-%d %H:%M:%S"
-            summary["timing"]["route_and_evaluate_s_from_log"] = (datetime.strptime(stamps[-1], f) - datetime.strptime(stamps[0], f)).total_seconds()
-    return summary
-
-
-def write_outputs(summary):
-    streams = summary["streams"]
-    pools = ["5-family"] + G.POOL_ORDER
-    agg = {}
-    for tag, ds in streams.items():
-        agg[tag] = {}
-        for r in (G.GCR_NAME, GCR_ALL_TOKENS, CENTROID_STORED, CENTROID_RECOMP):
-            agg[tag][r] = {"acc_normal": mean_of(ds, r, "acc_normal"), "acc_anomalous": mean_of(ds, r, "acc_anomalous"),
-                           "wrong_benchmark_share": mean_of(ds, r, "wrong_benchmark_share"),
-                           "acc_normal_per_seed": [d["routers"][r]["acc_normal"] for d in ds],
-                           "acc_anomalous_per_seed": [d["routers"][r]["acc_anomalous"] for d in ds],
-                           "auroc": {p: mean_of(ds, r, None, pool=p) for p in pools if p in ds[0]["routers"][r]["auroc"]},
-                           "auroc_per_seed": {p: [d["routers"][r]["auroc"][p] for d in ds] for p in pools
-                                              if p in ds[0]["routers"][r]["auroc"]}}
-        if "task_identity_auroc" in ds[0]:
-            agg[tag]["task identity"] = {"auroc": {p: float(np.mean([d["task_identity_auroc"][p] for d in ds])) for p in pools}}
-        agg[tag]["routing_ms_per_image_cpu"] = float(np.mean([d["gcr"]["routing_ms_per_image_cpu"] for d in ds]))
-    summary["aggregate"] = agg
-
-    ours = row("Nearest centroid (ours)", streams, CENTROID_STORED)
-    ref = gen_tables_centroid_row()
-    summary["sanity"]["tab_router_centroid_row_identical"] = ours == ref
-    summary["sanity"]["tab_router_centroid_row"] = ref
-    summary["sanity"]["A_max_abs_diff_all_runs"] = max(v["A_stored_centroid_max_abs_diff"] for k, v in summary["sanity"].items()
-                                                       if isinstance(v, dict))
-    with open(G.HERE / "results_gcr.json", "w") as fh:
-        json.dump({k: v for k, v in summary.items() if k != "streams"}, fh, indent=1)
-
-    gcr_row = row("GCR rule, ResNet-18 patches", streams, G.GCR_NAME)
-    with open(G.HERE / "rows_gcr.tex", "w") as fh:
-        fh.write("% GCR routing rule (Chae et al., arXiv:2601.01856; release github.com/jw-chae/GCR) on the stored\n"
-                 "% frozen experts of runs/bank, three seeds; generator: paper/gcr_router/route_and_evaluate.py.\n"
-                 "% Encoder replaced: ResNet-18 (ImageNet) layer2 (2x2 mean) ++ layer3, 196 tokens x 384, instead of\n"
-                 "% OpenCLIP ViT-B/16 block 6. K = 196 k-center prototypes per product from its fit split; M_r = 32 tokens;\n"
-                 "% raw squared Euclidean distance to the nearest prototype, summed over tokens; held-out z as for the other rows.\n"
-                 "% Sanity: the centroid row recomputed by this evaluation code is identical to gen_tables.py's: "
-                 + str(summary["sanity"]["tab_router_centroid_row_identical"]) + "\n% " + ours + "\n")
-        fh.write(gcr_row + "\n")
-    logger.info("tab:router rows:\n%s\n%s", ours, gcr_row)
-
-    # Image AUROC per pool, centroid (stored decisions) vs GCR rule vs task identity
-    names = {"5-family": "Five families", "padim": "PaDiM", "patchcore": "PatchCore", "cfa": "CFA",
-             "fastflow": "FastFlow", "stfpm": "STFPM"}
-    lines = []
-    for p in pools:
-        cells = []
-        for b in G.BENCHMARKS:
-            a = agg[b]
-            cells.append("%.3f & %.3f & %.3f" % (a["task identity"]["auroc"][p], a[CENTROID_STORED]["auroc"][p],
-                                                 a[G.GCR_NAME]["auroc"][p]))
-        lines.append(f"{names[p]} & " + " & ".join(cells) + r" \\")
-    with open(G.HERE / "pools_gcr.tex", "w") as fh:
-        fh.write(r"""\begin{table*}[t]
-\caption{Image AUROC of every pool when the domain router is replaced by GCR's routing rule
-(ResNet-18 patch tokens in place of OpenCLIP ViT-B/16; $K = 196$ prototypes per product,
-$M_r = 32$ routing tokens). Task id: task-identity routing; Centroid: nearest-centroid domain
-router; GCR: GCR's rule. Held-out z-scores, mean over three seeds.}
-\label{tab:router-gcr-pools}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{l ccc ccc ccc ccc ccc}
-\toprule
-& \multicolumn{3}{c}{MVTec AD} & \multicolumn{3}{c}{VisA} & \multicolumn{3}{c}{MPDD} & \multicolumn{3}{c}{DAGM} & \multicolumn{3}{c}{BTech} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}\cmidrule(lr){14-16}
-Pool & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR \\
-\midrule
-""" + "\n".join(lines) + r"""
-\bottomrule
-\end{tabular}%
-}
-\end{table*}
-""")
-    logger.info("written rows_gcr.tex, pools_gcr.tex, results_gcr.json")
 
 
 if __name__ == "__main__":

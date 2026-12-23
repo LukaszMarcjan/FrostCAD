@@ -42,17 +42,15 @@ import sys
 import numpy as np
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-HERE = pathlib.Path(__file__).resolve().parent
-CACHE = HERE / "cache"
-RESULTS = HERE / "results"
+CACHE = REPO / "runs" / "gcr_router" / "cache"
+RESULTS = REPO / "runs" / "gcr_router"
 BANK_ROOT = REPO / "runs" / "bank"
 ABLATION = REPO / "runs" / "router_ablation"
 # Default image root: data/ in the repository (see README.md, Datasets); the shared-root lookup of
 # pyclad.data.readers.visual_dataset_registry finds the five benchmark folders there.
 os.environ.setdefault("PYCLAD_VISUAL_DATASETS_ROOT", str(REPO / "data"))
 
-# BENCHMARKS = ["mvtec", "visa", "mpdd", "dagm"]          # tab:router columns (original, before BTech)
-BENCHMARKS = ["mvtec", "visa", "mpdd", "dagm", "btech"]  # 2026-12-01: BTech added; the joint STREAM stays 4 benchmarks
+BENCHMARKS = ["mvtec", "visa", "mpdd", "dagm", "btech"]
 STREAM = ["mvtec", "visa", "mpdd", "dagm"]              # the joint 43-product stream, in this order
 OFFSETS = [0, 1, 2]
 MASTER_SEED = 123
