@@ -2,17 +2,17 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from fepools.models.cfa.cfa_cl import ContinualCFA
-from fepools.models.model import Model
-from fepools.models.padim.padim_cl import ContinualPaDiM
-from fepools.models.patchcore.patchcore_cl import ContinualPatchCore
-from fepools.strategies.replay.buffers.adaptive_balanced import AdaptiveBalancedReplayBuffer
-from fepools.strategies.replay.selection.random import RandomSelection
-from fepools.strategies.vision.cfa_cl import CFACLStrategy
+from pyclad.models.cfa.cfa_cl import ContinualCFA
+from pyclad.models.model import Model
+from pyclad.models.padim.padim_cl import ContinualPaDiM
+from pyclad.models.patchcore.patchcore_cl import ContinualPatchCore
+from pyclad.strategies.replay.buffers.adaptive_balanced import AdaptiveBalancedReplayBuffer
+from pyclad.strategies.replay.selection.random import RandomSelection
+from pyclad.strategies.vision.cfa_cl import CFACLStrategy
 # cfa-bounded: added -- bounded-memory CFA CL and the measured full-history variant
-from fepools.strategies.vision.cfa_cl_bounded import BoundedCFACLStrategy, PerTaskBalancedReplayBuffer
-from fepools.strategies.vision.padim_cl import PaDiMCLStrategy
-from fepools.strategies.vision.patchcore_cl import PatchCoreCLStrategy
+from pyclad.strategies.vision.cfa_cl_bounded import BoundedCFACLStrategy, PerTaskBalancedReplayBuffer
+from pyclad.strategies.vision.padim_cl import PaDiMCLStrategy
+from pyclad.strategies.vision.patchcore_cl import PatchCoreCLStrategy
 
 
 # cfa-bounded: added -- "cl-bounded" rebuilds earlier-task banks from the replay

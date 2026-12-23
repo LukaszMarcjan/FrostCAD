@@ -1,7 +1,11 @@
 # FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels
 
 Code for the paper "FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection
-Without Task Labels".
+Without Task Labels" by Łukasz Marcjan (AGH University of Krakow), Dorota Wilk-Kołodziejczyk (AGH
+University of Krakow), and Roberto Corizzo (American University).
+
+The code is built on [pyCLAD](https://github.com/lifelonglab/pyCLAD), a Python library for
+continual anomaly detection. See "Dependency choice" and "Citation".
 
 ## What the method does
 
@@ -34,22 +38,22 @@ growth rules are then evaluated offline on these recordings, without running the
 
 ```
 README.md            this file
-LICENSE              MIT license of the vendored base library (applies to the whole repository,
+LICENSE              MIT license of the vendored pyCLAD code (applies to the whole repository,
                      except the adapted files listed in THIRD_PARTY_NOTICES.md)
 NOTICE               notices required by the Apache-2.0 code adapted from PatchCore and anomalib
-THIRD_PARTY_NOTICES.md  origin and license of adapted code; methods implemented from their papers
+THIRD_PARTY_NOTICES.md  models used in the paper and their licenses; origin of adapted code
 LICENSES/            license texts of the adapted code (Apache-2.0, MIT for FrEIA)
 pyproject.toml       package metadata and dependencies (pip install -e .)
 requirements.txt     exact versions of the environment in which the commands below were tested
-src/fepools/         vendored subset of the base library: detectors, continual variants, dataset readers,
-                     metrics, runners' modules, and fepools/analysis/bank_policies.py (the method)
+src/pyclad/          vendored subset of pyCLAD: detectors, continual variants, dataset readers,
+                     metrics, runners' modules, and pyclad/analysis/bank_policies.py (the method)
 scripts/             experiment runners
   run_expert_bank.py              one expert set (fit, freeze, record scores, maps, descriptors)
   run_continual_visual_ad_cl.py   single continual detectors built from the families
   run_multi_expert_bytes.py       standalone UCAD and ReplayCAD runs (with run_multi_expert_v2.py)
   run_router_ablation.py          router ablation
   run_continual_visual_ad*.py, cl_factory.py   shared runner code loaded by the scripts above
-  cluster/                        LSF job wrappers and submission loops
+  reproduce.sh                    commands of every experiment in the paper
 paper/               table and figure generators (code only; they read the outputs of the runners)
   paper_numbers.py   decisions and evaluation on the expert sets -> out/results/*.json
   halves_json.py     update-or-duplicate summary -> out/halves.json
@@ -61,25 +65,23 @@ paper/               table and figure generators (code only; they read the outpu
   gcr_router/        routing rule of GCR on the stored experts (router comparison)
 ```
 
-## Dependency choice: vendored library subset
+## Dependency choice: vendored pyCLAD subset
 
-The experiments were written on top of an MIT-licensed library for continual anomaly detection.
-Its name is withheld in this copy for the double-blind review, and the vendored package is named
-`fepools` here. The latest release of that library on PyPI has no image anomaly detectors at all: it
+The experiments were written on top of [pyCLAD](https://github.com/lifelonglab/pyCLAD), an MIT-licensed library for continual anomaly
+detection. The latest pyCLAD release on PyPI (0.3.0) has no image anomaly detectors at all: it
 lacks PaDiM, PatchCore, CFA, FastFlow and STFPM, their continual variants (PaDiM CL, PatchCore
 CL, CFA CL with full or bounded history), the readers for MVTec AD, VisA, MPDD, DAGM and BTech,
 the pixel-level metrics, UCAD, ReplayCAD and the multi-expert runner modules. A "pinned package
 plus a small patch" would therefore have been most of the code. This repository instead vendors
-the minimal subset of the library that the scripts import (138 modules under `src/fepools`,
-found by following every import, including lazy ones, from the scripts below). The MIT license
-of the library is kept in `LICENSE`; its copyright holder is withheld in this copy.
+the minimal subset of pyCLAD that the scripts import (138 modules under `src/pyclad`, found by
+following every import, including lazy ones, from the scripts below), under its original
+package name `pyclad`, so the code runs unchanged. The pyCLAD MIT license and its copyright
+notice are kept in `LICENSE`.
 
 The copied code is unchanged except for paths (file paths in docstrings, the default dataset and
 output locations of the scripts, the default input locations of the paper scripts) and the
-removal of a reference to earlier work from one docstring in `bank_policies.py`. For the
-review, the package name, the environment variables (`FEPOOLS_*`), the result folder names and a
-few comments and option names are also neutralized; the code paths used by the paper are
-unchanged. Only what
+removal of a reference to earlier work from one docstring in `bank_policies.py`. The UCAD
+contrastive loss is rewritten from the paper and gives the same values. Only what
 the paper uses is kept: the runners' model table lists the six detectors of the paper (PaDiM,
 PatchCore, CFA, FastFlow, STFPM, UCAD; ReplayCAD runs as a strategy), and the routing variants
 of the multi-expert runner that the paper does not use were removed (the paper's runs use
@@ -101,18 +103,18 @@ pip install -e ".[replaycad]"    # optional: ReplayCAD baseline (diffusers, tran
 ```
 
 `requirements.txt` lists the exact versions of the environment in which the checks of this
-README were run (CPU, macOS). The versions used on the cluster were not recorded.
+README were run (CPU, macOS). The versions used for the GPU runs were not recorded.
 
 **STFPM and PyTorch Lightning.** With PyTorch Lightning 2.2 or newer, a refit after scoring
 keeps the STFPM student in eval mode. Expert sets fit each expert once and are not affected. The
 continual STFPM baselines (naive and replay) must be run with
-`--config-json '{"train_mode_on_fit": true}'`, as the job loop
-`scripts/cluster/cl_baseline_jobs_l40.sh` does; the paper reports only these runs.
+`--config-json '{"train_mode_on_fit": true}'`, as
+`scripts/reproduce.sh` does; the paper reports only these runs.
 
 Pretrained weights are downloaded on first use (see "Pretrained weights" below). UCAD and
 ReplayCAD also need the SAM ViT-H checkpoint `sam_vit_h_4b8939.pth` from
-https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth (2.6 GB); the job loops
-expect it at `checkpoints/sam_vit_h_4b8939.pth` or at `$SAM_CKPT`.
+https://dl.fbaipublicfiles.com/segment_anything/sam_vit_h_4b8939.pth (2.6 GB);
+`scripts/reproduce.sh` expects it at `checkpoints/sam_vit_h_4b8939.pth` or at `$SAM_CKPT`.
 
 ## Datasets
 
@@ -161,15 +163,15 @@ data/
   BTech_Dataset_transformed/<01|02|03>/train/ok, test/<ok|ko>, ground_truth/ko
 ```
 
-The readers find the folders through the environment variable `FEPOOLS_VISUAL_DATASETS_ROOT`
-(the folder that holds the five benchmark folders; the cluster scripts set it to `$REPO/data`).
+The readers find the folders through the environment variable `PYCLAD_VISUAL_DATASETS_ROOT`
+(the folder that holds the five benchmark folders; `scripts/reproduce.sh` sets it to `data/` if it is unset).
 Accepted folder names are `mvtec_ad`, `mvtec` or `mvtec_anomaly_detection`; `VisA` or `visa`;
 `MPDD` or `mpdd`; `dagm`, `DAGM_KaggleUpload` or `dagm_kaggleupload`; and
 `BTech_Dataset_transformed`, `btech_dataset_transformed` or `btech`. A single benchmark can also
-be given with `--root` (expert sets) or `FEPOOLS_MVTEC_ROOT` / `FEPOOLS_VISA_ROOT`.
+be given with `--root` (expert sets) or `PYCLAD_MVTEC_ROOT` / `PYCLAD_VISA_ROOT`.
 
 ```bash
-export FEPOOLS_VISUAL_DATASETS_ROOT=$PWD/data
+export PYCLAD_VISUAL_DATASETS_ROOT=$PWD/data
 ```
 
 If you use the datasets, please cite them:
@@ -197,11 +199,15 @@ No weight file is included. The libraries download them on first use, except the
 
 | Model | Used by | Downloaded by | License |
 |---|---|---|---|
-| ResNet-18 and EfficientNet-B0, ImageNet-1k (`IMAGENET1K_V1`) | experts, domain router, GCR tokens | torchvision | torchvision code BSD-3-Clause; the weights are trained on ImageNet, whose terms may apply |
-| ViT-B/16 `vit_base_patch16_224.augreg_in21k` | UCAD | timm (Hugging Face) | Apache-2.0 |
-| SAM ViT-H `sam_vit_h_4b8939.pth` | UCAD, ReplayCAD masks | manual download | Apache-2.0 |
-| `CompVis/ldm-text2im-large-256` | ReplayCAD on MVTec AD, MPDD, DAGM and BTAD | diffusers (Hugging Face) | Apache-2.0 |
-| `stable-diffusion-v1-5/stable-diffusion-v1-5` | ReplayCAD on VisA | diffusers (Hugging Face) | CreativeML OpenRAIL-M, with use restrictions |
+| ResNet-18, ImageNet-1k (`IMAGENET1K_V1`), [He et al., CVPR 2016](https://arxiv.org/abs/1512.03385) | experts, domain router, GCR tokens | torchvision | torchvision is BSD-3-Clause and states no separate license for the weights; they are trained on ImageNet, whose terms may apply |
+| EfficientNet-B0, ImageNet-1k (`IMAGENET1K_V1`), [Tan and Le, ICML 2019](https://arxiv.org/abs/1905.11946) | experts in the backbone check | torchvision | as above |
+| [ViT-B/16 `vit_base_patch16_224.augreg_in21k`](https://huggingface.co/timm/vit_base_patch16_224.augreg_in21k), [Steiner et al., TMLR 2022](https://arxiv.org/abs/2106.10270) | UCAD | timm (Hugging Face) | Apache-2.0 |
+| [SAM ViT-H `sam_vit_h_4b8939.pth`](https://github.com/facebookresearch/segment-anything), [Kirillov et al., ICCV 2023](https://arxiv.org/abs/2304.02643) | UCAD, ReplayCAD masks | manual download | Apache-2.0 |
+| [`CompVis/ldm-text2im-large-256`](https://huggingface.co/CompVis/ldm-text2im-large-256), [Rombach et al., CVPR 2022](https://arxiv.org/abs/2112.10752) | ReplayCAD on MVTec AD, MPDD, DAGM and BTAD | diffusers (Hugging Face) | Apache-2.0 |
+| [`stable-diffusion-v1-5/stable-diffusion-v1-5`](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5), [Rombach et al., CVPR 2022](https://arxiv.org/abs/2112.10752) | ReplayCAD on VisA | diffusers (Hugging Face) | CreativeML OpenRAIL-M, with use restrictions |
+
+The detection models themselves (PaDiM, PatchCore, CFA, FastFlow, STFPM, UCAD, ReplayCAD and
+GCR), their papers and the licenses of their public code are listed in `THIRD_PARTY_NOTICES.md`.
 
 ## Run one expert set
 
@@ -221,21 +227,16 @@ every test image, maps on its own held-out and test images at 112 x 112, fit and
 bytes) and a `.done` marker. A killed job resumes from the experts already saved. Variants:
 `--backbone efficientnet_b0` (backbone check), `--coreset-ratio R` (PatchCore memory sweep,
 variant `resnet18_coresetR`), `--contamination c` (variant `resnet18_contamc`) and `--halves`
-(update or duplicate; writes `halves_<t>.npz` into the existing ResNet-18 set). The same call
-through the cluster wrapper:
-
-```bash
-REPO=$PWD FAMILY=padim BENCHMARK=mpdd SEED_OFFSET=0 BACKBONE=resnet18 bash scripts/cluster/_run_expert_bank_body.sh
-```
+(update or duplicate; writes `halves_<t>.npz` into the existing ResNet-18 set).
 
 The paper uses 5 benchmarks x 5 families x 3 seeds with ResNet-18 experts, the same with
 EfficientNet-B0, PatchCore coreset ratios 0.01, 0.025 and 0.25 on MPDD and VisA, the halves of
 every ResNet-18 set, and contamination 0.05 and 0.10 on the first seed
-(`scripts/cluster/expert_bank_jobs_l40.sh`).
+(`scripts/reproduce.sh`, parts `experts`, `coreset`, `halves` and `contamination`).
 
 ## Run the decisions and evaluation
 
-`src/fepools/analysis/bank_policies.py` implements the domain router, the minimum-score rule
+`src/pyclad/analysis/bank_policies.py` implements the domain router, the minimum-score rule
 with calibration on the training or held-out images, task-identity routing, conformal alarms,
 Benjamini-Hochberg masks, the domain test and the minimum-score growth rule, and assembles
 single-family and five-family pools from the expert sets of one seed. `paper/paper_numbers.py`
@@ -246,7 +247,7 @@ group into `out/results/`:
 python paper/paper_numbers.py runs/bank out/results 6          # 6 worker processes
 OUT=out/halves.json python paper/halves_json.py                  # update or duplicate (run from the repo root)
 python paper/collect.py out/results                              # readable summary
-python -m fepools.analysis.bank_policies --root runs/bank --out out/bank_summary.md   # Markdown report
+python -m pyclad.analysis.bank_policies --root runs/bank --out out/bank_summary.md   # Markdown report
 ```
 
 Parameters (tab:hparams) are the defaults of these scripts: alpha = 0.05, q = 0.05, batch of
@@ -262,24 +263,26 @@ python scripts/run_continual_visual_ad_cl.py --model padim --strategy cl --bench
     --master-seed 123 --replay-buffer-fraction 0.2 --device cuda:0 --eval-level both \
     --pixel-threshold-mode train-quantile --pixel-threshold-quantile 0.95 \
     --output-dir runs/cl_baselines/mpdd/resnet18/padim_cl_buf0.2
-# the same through the wrapper (STRATEGY: cl, cl-full, cl-bounded for CFA, naive or replay for STFPM / FastFlow)
-REPO=$PWD MODEL=stfpm STRATEGY=naive BENCHMARK=mpdd CONFIG_JSON='{"train_mode_on_fit": true}' OUT_TAG=_bnfix \
-    bash scripts/cluster/_run_cl_baseline_body.sh
+
+# STFPM needs train_mode_on_fit; the tag _bnfix is the directory name that the table scripts read
+python scripts/run_continual_visual_ad_cl.py --model stfpm --strategy naive --benchmark mpdd \
+    --backbone resnet18 --pretrained --batch-size 32 --epochs 50 --n-runs 1 --seed-offset 0 \
+    --master-seed 123 --replay-buffer-fraction 0.2 --device cuda:0 --eval-level both \
+    --pixel-threshold-mode train-quantile --pixel-threshold-quantile 0.95 \
+    --output-dir runs/cl_baselines/mpdd/resnet18/stfpm_naive_buf0.2_bnfix \
+    --config-json '{"train_mode_on_fit": true}'
 
 # UCAD and ReplayCAD (reduced protocol) as one-member pools that always update their member
-REPO=$PWD RUNNER=scripts/run_multi_expert_bytes.py BENCHMARK=mpdd STEP_SCHEDULE=1x6 BACKBONE=resnet18 \
-    EXPERT_TYPES=ucad ROUTER=min_score CORRECTIONS=v1 DYNAMIC_GROWTH=1 GROWTH_THRESHOLD=1e9 \
-    MASTER_SEED=123 N_RUNS=1 SEED_OFFSET=0 \
-    CONFIG_JSON='{"ucad":{"structure_mode":"sam","sam_checkpoint":"checkpoints/sam_vit_h_4b8939.pth","sam_model_type":"vit_h"}}' \
-    bash scripts/cluster/_run_multi_expert_body.sh
+BENCHES=mpdd SEEDS=0 bash scripts/reproduce.sh ucad
+BENCHES=mpdd SEEDS=0 bash scripts/reproduce.sh replaycad
 
 # router ablation (needs the ResNet-18 expert sets for image AUROC)
 python scripts/run_router_ablation.py --benchmarks mpdd --seed-offset 0 --backbone resnet18 \
     --bank-root runs/bank --device cuda:0 --output runs/router_ablation/mpdd_resnet18_offset_0.json
 ```
 
-The job loops in `scripts/cluster/` list every configuration of the paper; the ReplayCAD loop
-and `replaycad_maskfix_jobs_l40.sh` give its exact arguments.
+`scripts/reproduce.sh` holds every configuration of the paper. `DRY_RUN=1` prints the exact
+commands without running them.
 
 ## Tables and figures of the paper
 
@@ -318,7 +321,7 @@ Notes:
   completed seeds), e.g. `\newcommand{\best}[1]{\textbf{#1}}` and
   `\newcommand{\pending}[1]{\textcolor{gray}{#1}}`.
 - `gen_tables.py` reads the run directories under `runs/` of the repository root; set
-  `FEPOOLS_REPO=DIR` to read them under `DIR/runs` instead.
+  `PYCLAD_REPO=DIR` to read them under `DIR/runs` instead.
 - `compute_bwt.py` re-evaluates every pool after every learning step from the expert sets and
   checks the last step against `out/results`; `--article PATH` also checks the values of
   tab:baselines in a LaTeX file.
@@ -348,42 +351,61 @@ Notes:
 | Tables, BWT from JSON, fig:example | CPU | seconds |
 | `compute_bwt.py`, `make_workflow.py` | CPU | about 10 s each, given the expert sets |
 
-## Cluster jobs
+## Reproduce all experiments
 
-The jobs ran on an LSF cluster, one job per expert set or run. `scripts/cluster/` holds the
-wrappers that were submitted (`run_*_l40.bsub` and `run_*_h100.bsub`, which differ only in
-queue and GPU type), the shared job bodies (`_run_*_body.sh`, which take every setting from
-environment variables and also run without LSF) and the submission loops:
+`scripts/reproduce.sh` runs the experiments of the paper one after another on one machine:
 
 ```bash
-export REPO=/path/to/frozen-expert-pools          # the repository on the cluster
-export LOG_DIR=$HOME/logs/lsf                     # where LSF writes the job logs
-bash scripts/cluster/expert_bank_jobs_l40.sh main     # then coreset, halves, contam
-bash scripts/cluster/cl_baseline_jobs_l40.sh
-bash scripts/cluster/router_ablation_jobs_l40.sh      # after the ResNet-18 expert sets
-SAM_CKPT=/path/to/sam_vit_h_4b8939.pth bash scripts/cluster/ucad_replaycad_jobs_l40.sh
+export PYCLAD_VISUAL_DATASETS_ROOT=$PWD/data
+DRY_RUN=1 bash scripts/reproduce.sh all      # print every command
+bash scripts/reproduce.sh experts            # then coreset, halves, contamination, baselines,
+                                             # ucad, replaycad, router, gcr, tables
 ```
 
-A single submission looks like this:
+The full set takes many GPU days. `BENCHES`, `FAMILIES`, `BACKBONES` and `SEEDS` select a part of
+it, for example one expert set:
 
 ```bash
-env REPO=$REPO FAMILY=cfa BENCHMARK=visa SEED_OFFSET=1 BACKBONE=resnet18 \
-  bsub -J bank_visa_cfa_s1 -o $LOG_DIR/bank_visa_cfa_s1_%J.out -e $LOG_DIR/bank_visa_cfa_s1_%J.err \
-  < scripts/cluster/run_expert_bank_l40.bsub
+BENCHES=mpdd FAMILIES=padim BACKBONES=resnet18 SEEDS=0 bash scripts/reproduce.sh experts
 ```
 
-The job bodies activate a virtual environment if one is found (`$VENV_ACTIVATE`, `$REPO/.venv`
-or `$REPO/bin`) or use `$PYTHON_BIN`, read the datasets from `$DATASETS_ROOT` (default
-`$REPO/data`) and write to `$RESULTS_ROOT` (defaults `$REPO/runs/bank`, `$REPO/runs/cl_baselines`,
-`$REPO/runs/multi_expert`, `$REPO/runs/router_ablation`). A job whose result already exists exits
-at once, so a loop can be resubmitted after failures.
+`DEVICE` sets the device (default `cuda:0`), `PYTHON` the interpreter and `SAM_CKPT` the SAM
+checkpoint. A run whose result already exists is skipped, so an interrupted call can be repeated.
+To use a job scheduler, submit the commands that `DRY_RUN=1` prints.
 
 ## License
 
 The code is released under the MIT License (`LICENSE`). Files adapted from other projects keep
 their licenses; they are listed in `THIRD_PARTY_NOTICES.md`, with the license texts in
-`LICENSES/` and the required notices in `NOTICE`. The vendored library code keeps its MIT
-license; its copyright holder is withheld in this review copy. The datasets and the pretrained
+`LICENSES/` and the required notices in `NOTICE`. The vendored pyCLAD code keeps its original
+copyright notice. The datasets and the pretrained
 weights are not part of this repository and have their own licenses (see "Datasets" and
 "Pretrained weights"); MVTec AD and MPDD, for example, may be used for non-commercial purposes
 only.
+
+## Citation
+
+If you use this code, please cite the paper:
+
+```bibtex
+@unpublished{marcjan2026frostcad,
+  title  = {{FrostCAD}: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels},
+  author = {Marcjan, {\L}ukasz and Wilk-Ko{\l}odziejczyk, Dorota and Corizzo, Roberto},
+  year   = {2026},
+  note   = {Manuscript}
+}
+```
+
+and pyCLAD, the library it is built on:
+
+```bibtex
+@article{faber2025pyclad,
+  title   = {{pyCLAD}: The universal framework for continual lifelong anomaly detection},
+  author  = {Faber, Kamil and Sniezynski, Bartlomiej and Japkowicz, Nathalie and Corizzo, Roberto},
+  journal = {SoftwareX},
+  volume  = {29},
+  pages   = {101994},
+  year    = {2025},
+  doi     = {10.1016/j.softx.2024.101994}
+}
+```

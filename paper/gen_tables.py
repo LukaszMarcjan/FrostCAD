@@ -332,7 +332,7 @@ Benchmark & Coreset & MB & Image AUROC & Pixel AUROC \\
 # seeds only). REPO is the directory that holds runs/ (default: the repository root, where the
 # runners write runs/). One-for-More is left out (its standalone runs are faulty).
 import os
-REPO = os.environ.get("FEPOOLS_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+REPO = os.environ.get("PYCLAD_REPO", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BENCH5 = [b for b, _ in BENCH]
 
 

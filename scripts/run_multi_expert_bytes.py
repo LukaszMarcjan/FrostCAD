@@ -19,12 +19,12 @@ import importlib.util
 import pathlib
 import sys
 
-from fepools.callbacks.evaluation.state_bytes_callback import StateBytesCallback
+from pyclad.callbacks.evaluation.state_bytes_callback import StateBytesCallback
 
 _path = pathlib.Path(__file__).with_name("run_multi_expert_v2.py")
-_spec = importlib.util.spec_from_file_location("fepools_run_multi_expert_v2_bytes", _path)
+_spec = importlib.util.spec_from_file_location("pyclad_run_multi_expert_v2_bytes", _path)
 _ME = importlib.util.module_from_spec(_spec)
-sys.modules["fepools_run_multi_expert_v2_bytes"] = _ME
+sys.modules["pyclad_run_multi_expert_v2_bytes"] = _ME
 _spec.loader.exec_module(_ME)
 
 _original_build_callbacks = _ME.build_callbacks

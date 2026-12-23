@@ -43,45 +43,45 @@ import sys
 import time
 from typing import Any, Callable, List
 
-from fepools.callbacks.callback import Callback
-from fepools.callbacks.evaluation.memory_usage import MemoryUsageCallback
-from fepools.callbacks.evaluation.rectangular_concept_metric_with_mask import (
+from pyclad.callbacks.callback import Callback
+from pyclad.callbacks.evaluation.memory_usage import MemoryUsageCallback
+from pyclad.callbacks.evaluation.rectangular_concept_metric_with_mask import (
     RectangularConceptMetricCallbackWithMask,
 )
-from fepools.callbacks.evaluation.routing_accuracy_callback import (
+from pyclad.callbacks.evaluation.routing_accuracy_callback import (
     RoutingAccuracyCallback,
 )
-from fepools.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
-from fepools.data.concept import Concept
-from fepools.data.datasets.concepts_dataset import ConceptsDataset
-from fepools.data.readers.visual_step_schedule import (
+from pyclad.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
+from pyclad.data.concept import Concept
+from pyclad.data.datasets.concepts_dataset import ConceptsDataset
+from pyclad.data.readers.visual_step_schedule import (
     apply_step_schedule,
     compute_first_seen_step,
     parse_step_schedule,
 )
-from fepools.metrics.base.average_precision import AveragePrecision
-from fepools.metrics.base.f1_score import F1Score
-from fepools.metrics.base.roc_auc import RocAuc
-from fepools.metrics.continual.final_step_average import FinalStepAverage
-from fepools.metrics.continual.rectangular_forgetting_measure import (
+from pyclad.metrics.base.average_precision import AveragePrecision
+from pyclad.metrics.base.f1_score import F1Score
+from pyclad.metrics.base.roc_auc import RocAuc
+from pyclad.metrics.continual.final_step_average import FinalStepAverage
+from pyclad.metrics.continual.rectangular_forgetting_measure import (
     RectangularForgettingMeasure,
 )
-from fepools.metrics.continual.rectangular_forward_transfer import (
+from pyclad.metrics.continual.rectangular_forward_transfer import (
     RectangularForwardTransfer,
 )
-from fepools.metrics.continual.rectangular_new_task_acquisition import (
+from pyclad.metrics.continual.rectangular_new_task_acquisition import (
     RectangularNewTaskAcquisition,
 )
-from fepools.models.model import Model
-from fepools.models.vision.heterogeneous_expert_ensemble import (
+from pyclad.models.model import Model
+from pyclad.models.vision.heterogeneous_expert_ensemble import (
     ExpertFactory,
     HeterogeneousExpertEnsemble,
 )
-from fepools.models.vision.config_scope import scope_config_json
-from fepools.models.vision.routers import build_router
-from fepools.output.output_writer import InfoProvider
-from fepools.scenarios.concept_incremental import ConceptIncrementalScenario
-from fepools.strategies.vision.multi_expert import MultiExpertStrategy
+from pyclad.models.vision.config_scope import scope_config_json
+from pyclad.models.vision.routers import build_router
+from pyclad.output.output_writer import InfoProvider
+from pyclad.scenarios.concept_incremental import ConceptIncrementalScenario
+from pyclad.strategies.vision.multi_expert import MultiExpertStrategy
 
 logger = logging.getLogger(__name__)
 
@@ -97,9 +97,9 @@ def _load_module(filename: str, alias: str):
     return module
 
 
-_LEVELS = _load_module("run_continual_visual_ad_levels.py", "fepools_visual_levels_runner_me")
+_LEVELS = _load_module("run_continual_visual_ad_levels.py", "pyclad_visual_levels_runner_me")
 _BASE = _LEVELS._BASE
-_CL_FACTORY = _load_module("cl_factory.py", "fepools_visual_me_cl_factory")
+_CL_FACTORY = _load_module("cl_factory.py", "pyclad_visual_me_cl_factory")
 
 
 _SUPPORTED_EXPERT_TYPES = sorted(_BASE.MODEL_SPECS.keys())
@@ -472,7 +472,7 @@ def build_cl_expert_factory(args: argparse.Namespace, seed: int, replay_buffer_s
                     # mask-step-alias: added -- only with --replaycad-mask-keys-by-step.
                     step_concepts = getattr(args, "replaycad_step_concepts", None)
                     if replaycad_config is not None and step_concepts:
-                        from fepools.strategies.replaycad.config import alias_mask_policy_to_steps
+                        from pyclad.strategies.replaycad.config import alias_mask_policy_to_steps
 
                         replaycad_config = alias_mask_policy_to_steps(replaycad_config, step_concepts)
                         logger.info(
@@ -594,15 +594,15 @@ def build_callbacks(
         )
 
     if args.eval_level in {"pixel", "both"}:
-        from fepools.callbacks.evaluation.rectangular_visual_pixel_concept_metric_callback_with_mask import (
+        from pyclad.callbacks.evaluation.rectangular_visual_pixel_concept_metric_callback_with_mask import (
             RectangularVisualPixelConceptMetricCallbackWithMask,
         )
-        from fepools.metrics.base.pixel_aupro import PixelAUPRO
-        from fepools.metrics.base.pixel_average_precision import PixelAveragePrecision
-        from fepools.metrics.base.pixel_dice_score import PixelDiceScore
-        from fepools.metrics.base.pixel_f1_score import PixelF1Score
-        from fepools.metrics.base.pixel_iou import PixelIoU
-        from fepools.metrics.base.pixel_roc_auc import PixelRocAuc
+        from pyclad.metrics.base.pixel_aupro import PixelAUPRO
+        from pyclad.metrics.base.pixel_average_precision import PixelAveragePrecision
+        from pyclad.metrics.base.pixel_dice_score import PixelDiceScore
+        from pyclad.metrics.base.pixel_f1_score import PixelF1Score
+        from pyclad.metrics.base.pixel_iou import PixelIoU
+        from pyclad.metrics.base.pixel_roc_auc import PixelRocAuc
 
         callbacks.append(
             RectangularVisualPixelConceptMetricCallbackWithMask(
@@ -849,7 +849,7 @@ def run_single(
 
             # eval-final-only: original construction kept as the default branch --
             if getattr(args, "eval_final_only", False):
-                from fepools.scenarios.final_eval_concept_incremental import (
+                from pyclad.scenarios.final_eval_concept_incremental import (
                     FinalEvalConceptIncrementalScenario,
                 )
 
@@ -951,13 +951,13 @@ def _legacy_kwargs(target: str) -> dict:
     return dict(_LEGACY_KWARGS[target])
 
 _V1_MODULES = {
-    "fepools.models.vision.v1_heterogeneous_expert_ensemble": (
+    "pyclad.models.vision.v1_heterogeneous_expert_ensemble": (
         "ExpertFactory",
         "HeterogeneousExpertEnsemble",
     ),
-    "fepools.strategies.vision.v1_multi_expert": ("MultiExpertStrategy",),
-    "fepools.scenarios.v1_concept_incremental": ("ConceptIncrementalScenario",),
-    "fepools.callbacks.evaluation.v1_routing_accuracy_callback": ("RoutingAccuracyCallback",),
+    "pyclad.strategies.vision.v1_multi_expert": ("MultiExpertStrategy",),
+    "pyclad.scenarios.v1_concept_incremental": ("ConceptIncrementalScenario",),
+    "pyclad.callbacks.evaluation.v1_routing_accuracy_callback": ("RoutingAccuracyCallback",),
 }
 
 
@@ -992,7 +992,7 @@ def main() -> None:
         format="%(asctime)s  %(levelname)-8s  %(message)s",
         handlers=[logging.StreamHandler()],
     )
-    logging.getLogger("fepools.scenarios.concept_incremental").setLevel(logging.WARNING)
+    logging.getLogger("pyclad.scenarios.concept_incremental").setLevel(logging.WARNING)
 
     rebound = apply_corrections(args.corrections)
     if rebound:

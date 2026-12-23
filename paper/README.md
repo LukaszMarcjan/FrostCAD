@@ -4,7 +4,7 @@ Code only: every script reads the outputs of the runners (`runs/`) or of the scr
 (`out/`). See the main README, "Tables and figures of the paper", for the order of the commands
 and the table and figure labels.
 
-- `paper_numbers.py`: `fepools.analysis.bank_policies.evaluate_pool` per (benchmark, variant,
+- `paper_numbers.py`: `pyclad.analysis.bank_policies.evaluate_pool` per (benchmark, variant,
   seed offset), plus per-product alarm rates. Output: `out/results/<benchmark>__<variant>__offset_<k>.json`.
 - `halves_json.py`: update vs duplicate. Bytes are `state_bytes - 11.15 MB` (one shared copy of the
   ResNet-18 stages 1 to 3). The expert-set field `state_bytes_without_frozen` is 0 for CFA,

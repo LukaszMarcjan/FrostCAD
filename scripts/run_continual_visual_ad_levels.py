@@ -41,28 +41,28 @@ import sys
 import time
 from typing import Any
 
-from fepools.callbacks.callback import Callback
-from fepools.callbacks.evaluation.concept_metric_evaluation import ConceptMetricCallback
-from fepools.callbacks.evaluation.memory_usage import MemoryUsageCallback
-from fepools.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
-from fepools.callbacks.evaluation.visual_pixel_concept_metric_callback import (
+from pyclad.callbacks.callback import Callback
+from pyclad.callbacks.evaluation.concept_metric_evaluation import ConceptMetricCallback
+from pyclad.callbacks.evaluation.memory_usage import MemoryUsageCallback
+from pyclad.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
+from pyclad.callbacks.evaluation.visual_pixel_concept_metric_callback import (
     VisualPixelConceptMetricCallback,
 )
-from fepools.metrics.base.average_precision import AveragePrecision
-from fepools.metrics.base.pixel_aupro import PixelAUPRO
-from fepools.metrics.base.pixel_average_precision import PixelAveragePrecision
-from fepools.metrics.base.pixel_dice_score import PixelDiceScore
-from fepools.metrics.base.pixel_f1_score import PixelF1Score
-from fepools.metrics.base.pixel_iou import PixelIoU
-from fepools.metrics.base.f1_score import F1Score
-from fepools.metrics.base.pixel_roc_auc import PixelRocAuc
-from fepools.metrics.base.roc_auc import RocAuc
-from fepools.metrics.continual.average_continual import ContinualAverage
-from fepools.metrics.continual.backward_transfer import BackwardTransfer
-from fepools.metrics.continual.diagonal_average import DiagonalAverage
-from fepools.metrics.continual.forward_transfer import ForwardTransfer
-from fepools.output.output_writer import InfoProvider
-from fepools.scenarios.concept_incremental import ConceptIncrementalScenario
+from pyclad.metrics.base.average_precision import AveragePrecision
+from pyclad.metrics.base.pixel_aupro import PixelAUPRO
+from pyclad.metrics.base.pixel_average_precision import PixelAveragePrecision
+from pyclad.metrics.base.pixel_dice_score import PixelDiceScore
+from pyclad.metrics.base.pixel_f1_score import PixelF1Score
+from pyclad.metrics.base.pixel_iou import PixelIoU
+from pyclad.metrics.base.f1_score import F1Score
+from pyclad.metrics.base.pixel_roc_auc import PixelRocAuc
+from pyclad.metrics.base.roc_auc import RocAuc
+from pyclad.metrics.continual.average_continual import ContinualAverage
+from pyclad.metrics.continual.backward_transfer import BackwardTransfer
+from pyclad.metrics.continual.diagonal_average import DiagonalAverage
+from pyclad.metrics.continual.forward_transfer import ForwardTransfer
+from pyclad.output.output_writer import InfoProvider
+from pyclad.scenarios.concept_incremental import ConceptIncrementalScenario
 
 logger = logging.getLogger(__name__)
 
@@ -78,7 +78,7 @@ PIXEL_LEVEL_MODELS = {
 
 def _load_base_runner():
     module_path = pathlib.Path(__file__).with_name("run_continual_visual_ad.py")
-    spec = importlib.util.spec_from_file_location("fepools_visual_runner_base", module_path)
+    spec = importlib.util.spec_from_file_location("pyclad_visual_runner_base", module_path)
     if spec is None or spec.loader is None:
         raise ImportError(f"Could not load base visual runner from {module_path}")
     module = importlib.util.module_from_spec(spec)
@@ -407,7 +407,7 @@ def main() -> None:
         format="%(asctime)s  %(levelname)-8s  %(message)s",
         handlers=[logging.StreamHandler()],
     )
-    logging.getLogger("fepools.scenarios.concept_incremental").setLevel(logging.WARNING)
+    logging.getLogger("pyclad.scenarios.concept_incremental").setLevel(logging.WARNING)
 
     if args.strategy == "ste" and args.n_runs > 1:
         logger.warning(
@@ -454,9 +454,9 @@ def main() -> None:
         manifest_ordering = args.ordering_mode if args.ordering_mode else "easy_to_hard"
         if args.benchmark == "manifest-md":
             import os
-            from fepools.data.datasets.manifest_md_dataset import ManifestMDDataset
+            from pyclad.data.datasets.manifest_md_dataset import ManifestMDDataset
             logger.info("Loading MD manifest: ordering=%s", manifest_ordering)
-            os.environ["FEPOOLS_VISUAL_DATASETS_ROOT"] = str(dataset_root)
+            os.environ["PYCLAD_VISUAL_DATASETS_ROOT"] = str(dataset_root)
             dataset = ManifestMDDataset(
                 ordering=manifest_ordering,
                 registry_path=args.registry_path,
@@ -468,9 +468,9 @@ def main() -> None:
                 max_test_samples_per_category=args.max_test,
             )
         else:
-            from fepools.data.datasets.manifest_bench_dataset import ManifestBenchDataset
+            from pyclad.data.datasets.manifest_bench_dataset import ManifestBenchDataset
             logger.info(
-                "Loading manifest manifest: benchmark=%s, ordering=%s",
+                "Loading manifest: benchmark=%s, ordering=%s",
                 args.benchmark,
                 manifest_ordering,
             )

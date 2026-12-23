@@ -5,7 +5,7 @@ restricted to this one image.
 
     python make_example_image.py OUT_DIR [MVTEC_ROOT]
 
-MVTEC_ROOT defaults to $FEPOOLS_VISUAL_DATASETS_ROOT/mvtec_ad, else data/mvtec_ad in the repository.
+MVTEC_ROOT defaults to $PYCLAD_VISUAL_DATASETS_ROOT/mvtec_ad, else data/mvtec_ad in the repository.
 """
 import os
 import sys
@@ -17,7 +17,7 @@ from scipy import ndimage
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]
 ROOT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
-    os.environ.get("FEPOOLS_VISUAL_DATASETS_ROOT", os.path.join(HERE, "..", "..", "data")), "mvtec_ad")
+    os.environ.get("PYCLAD_VISUAL_DATASETS_ROOT", os.path.join(HERE, "..", "..", "data")), "mvtec_ad")
 SIZE = 256
 
 

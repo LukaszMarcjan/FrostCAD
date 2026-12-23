@@ -3,7 +3,7 @@
     python paper/gcr_router/route_and_evaluate.py
 
 Needs cache/<bench>_test_tokens.npz and cache/<bench>_banks.npz from extract_features.py. For each
-of the four benchmarks and the joint 43-product stream (mvtec+visa+mpdd+dagm), and each seed offset:
+of the five benchmarks and the joint 43-product stream (mvtec+visa+mpdd+dagm), and each seed offset:
   * GCR rule: all test images of the stream in task order, unshuffled batches of 32; per batch one
     random draw of M_r = 32 of the 196 token positions (CPU torch.Generator seeded with the run seed,
     fresh for each stream and seed); every head of the stream is a candidate (evaluation after the
@@ -311,11 +311,11 @@ $M_r = 32$ routing tokens). Task id: task-identity routing; Centroid: nearest-ce
 router; GCR: GCR's rule. Held-out z-scores, mean over three seeds.}
 \label{tab:router-gcr-pools}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{l ccc ccc ccc ccc}
+\begin{tabular}{l ccc ccc ccc ccc ccc}
 \toprule
-& \multicolumn{3}{c}{MVTec AD} & \multicolumn{3}{c}{VisA} & \multicolumn{3}{c}{MPDD} & \multicolumn{3}{c}{DAGM} \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}
-Pool & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR \\
+& \multicolumn{3}{c}{MVTec AD} & \multicolumn{3}{c}{VisA} & \multicolumn{3}{c}{MPDD} & \multicolumn{3}{c}{DAGM} & \multicolumn{3}{c}{BTech} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(lr){11-13}\cmidrule(lr){14-16}
+Pool & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR & Task id & Centroid & GCR \\
 \midrule
 """ + "\n".join(lines) + r"""
 \bottomrule

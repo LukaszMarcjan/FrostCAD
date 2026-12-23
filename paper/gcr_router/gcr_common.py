@@ -48,8 +48,8 @@ RESULTS = HERE / "results"
 BANK_ROOT = REPO / "runs" / "bank"
 ABLATION = REPO / "runs" / "router_ablation"
 # Default image root: data/ in the repository (see README.md, Datasets); the shared-root lookup of
-# fepools.data.readers.visual_dataset_registry finds the five benchmark folders there.
-os.environ.setdefault("FEPOOLS_VISUAL_DATASETS_ROOT", str(REPO / "data"))
+# pyclad.data.readers.visual_dataset_registry finds the five benchmark folders there.
+os.environ.setdefault("PYCLAD_VISUAL_DATASETS_ROOT", str(REPO / "data"))
 
 # BENCHMARKS = ["mvtec", "visa", "mpdd", "dagm"]          # tab:router columns (original, before BTech)
 BENCHMARKS = ["mvtec", "visa", "mpdd", "dagm", "btech"]  # 2026-12-01: BTech added; the joint STREAM stays 4 benchmarks
@@ -73,7 +73,7 @@ GCR_NAME = "gcr rule, resnet18 patches"
 
 def load_base():
     """scripts/run_continual_visual_ad.py, loaded the way run_router_ablation.py loads it."""
-    alias = "fepools_visual_runner_base_gcr_router"
+    alias = "pyclad_visual_runner_base_gcr_router"
     if alias in sys.modules:
         return sys.modules[alias]
     path = REPO / "scripts" / "run_continual_visual_ad.py"

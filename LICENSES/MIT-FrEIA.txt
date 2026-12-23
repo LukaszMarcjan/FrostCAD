@@ -1,5 +1,5 @@
 FrEIA, https://github.com/vislearn/FrEIA (source of the AllInOneBlock coupling block that
-src/fepools/models/fastflow/standard/flow.py follows)
+src/pyclad/models/fastflow/standard/flow.py follows)
 
 MIT License
 

@@ -16,12 +16,12 @@ import sys
 import time
 from datetime import datetime
 
-from fepools.callbacks.callback import Callback
-from fepools.data.datasets.concepts_dataset import ConceptsDataset
-from fepools.models.model import Model
-from fepools.output.output_writer import InfoProvider
-from fepools.scenarios.concept_incremental import ConceptIncrementalScenario
-from fepools.strategies.vision.cfa_cl_bounded import RetainedMemoryCallback  # cfa-bounded: added
+from pyclad.callbacks.callback import Callback
+from pyclad.data.datasets.concepts_dataset import ConceptsDataset
+from pyclad.models.model import Model
+from pyclad.output.output_writer import InfoProvider
+from pyclad.scenarios.concept_incremental import ConceptIncrementalScenario
+from pyclad.strategies.vision.cfa_cl_bounded import RetainedMemoryCallback  # cfa-bounded: added
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +37,9 @@ def _load_local_module(filename: str, module_name: str):
     return module
 
 
-_BASE = _load_local_module("run_continual_visual_ad.py", "fepools_visual_runner_base_cl")
-_LEVELS = _load_local_module("run_continual_visual_ad_levels.py", "fepools_visual_runner_levels_cl")
-_CL_FACTORY = _load_local_module("cl_factory.py", "fepools_visual_runner_cl_factory")
+_BASE = _load_local_module("run_continual_visual_ad.py", "pyclad_visual_runner_base_cl")
+_LEVELS = _load_local_module("run_continual_visual_ad_levels.py", "pyclad_visual_runner_levels_cl")
+_CL_FACTORY = _load_local_module("cl_factory.py", "pyclad_visual_runner_cl_factory")
 
 build_cl_model = _CL_FACTORY.build_model
 build_cl_strategy = _CL_FACTORY.build_strategy
@@ -369,7 +369,7 @@ def main() -> None:
         format="%(asctime)s  %(levelname)-8s  %(message)s",
         handlers=[logging.StreamHandler()],
     )
-    logging.getLogger("fepools.scenarios.concept_incremental").setLevel(logging.WARNING)
+    logging.getLogger("pyclad.scenarios.concept_incremental").setLevel(logging.WARNING)
 
     if args.strategy == "ste" and args.n_runs > 1:
         logger.warning(
@@ -414,11 +414,11 @@ def main() -> None:
     dataset_load_started_at = time.perf_counter()
 
     if getattr(args, "manifest_bench", False):
-        from fepools.data.datasets.manifest_bench_dataset import ManifestBenchDataset
+        from pyclad.data.datasets.manifest_bench_dataset import ManifestBenchDataset
 
         manifest_ordering = args.ordering_mode if args.ordering_mode else "easy_to_hard"
         logger.info(
-            "Loading manifest manifest: benchmark=%s, ordering=%s",
+            "Loading manifest: benchmark=%s, ordering=%s",
             args.benchmark,
             manifest_ordering,
         )

@@ -4,7 +4,7 @@ Everything shown comes from the expert bank of MVTec AD, PaDiM, ResNet-18,
 offset_0 (seed 33158374) and from the MVTec AD images:
 
 * descriptors, centroids, router, image p-value and the Benjamini-Hochberg mask use
-  the code of src/fepools/analysis/bank_policies.py (imported where it is a function,
+  the code of src/pyclad/analysis/bank_policies.py (imported where it is a function,
   copied line for line where it is inline there);
 * the 2-D view is a PCA fitted on the unit-length training descriptors (3629 x 960);
 * the test image is hazelnut test/crack/007 (index 7 of the hazelnut test images in
@@ -36,9 +36,9 @@ from matplotlib.colors import to_rgb
 from sklearn.decomposition import PCA
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.environ.get("FEPOOLS_REPO", os.path.abspath(os.path.join(HERE, "..", "..")))  # or --repo
+REPO = os.environ.get("PYCLAD_REPO", os.path.abspath(os.path.join(HERE, "..", "..")))  # or --repo
 BANK = f"{REPO}/runs/bank/mvtec/resnet18/padim/offset_0"
-IMAGES = os.path.join(os.environ.get("FEPOOLS_VISUAL_DATASETS_ROOT", f"{REPO}/data"), "mvtec_ad")
+IMAGES = os.path.join(os.environ.get("PYCLAD_VISUAL_DATASETS_ROOT", f"{REPO}/data"), "mvtec_ad")
 OUT = os.path.join(HERE, "workflow.pdf")
 
 ALPHA, FDR_Q, CHUNK, NULL_DRAWS, SEED = 0.05, 0.05, 16, 200, 0
@@ -63,7 +63,7 @@ def tint(c, f):
 # ------------------------------------------------------------------ data
 def compute(bank_dir, images_dir, repo):
     sys.path.insert(0, os.path.join(repo, "src"))
-    from fepools.analysis.bank_policies import conformal_p, descriptors, load_bank, unit
+    from pyclad.analysis.bank_policies import conformal_p, descriptors, load_bank, unit
 
     bank = load_bank(bank_dir)
     meta, feats, ex = bank["meta"], bank["feats"], bank["experts"]

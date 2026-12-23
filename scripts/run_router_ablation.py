@@ -50,7 +50,7 @@ def _load_module(filename: str, alias: str):
     return module
 
 
-_BASE = _load_module("run_continual_visual_ad.py", "fepools_visual_runner_base_router")
+_BASE = _load_module("run_continual_visual_ad.py", "pyclad_visual_runner_base_router")
 POOL_RESIZE = _BASE.MODEL_SPECS["padim"].default_resize
 POOL_ORDER = ["padim", "patchcore", "cfa", "fastflow", "stfpm"]
 STAGES = {"resnet18": ("layer1", "layer2", "layer3", "layer4"),
@@ -179,7 +179,7 @@ def main():
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
 
-    from fepools.models.vision.synthetic_validation import build_synthetic_validation_set_from_array
+    from pyclad.models.vision.synthetic_validation import build_synthetic_validation_set_from_array
 
     seed = _BASE.generate_seeds(args.master_seed, args.seed_offset + 1)[args.seed_offset]
     _BASE.set_global_seeds(seed)

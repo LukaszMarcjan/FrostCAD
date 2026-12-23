@@ -1,6 +1,6 @@
 """Per-group evaluation of the expert banks for the article, in parallel.
 
-Uses fepools.analysis.bank_policies (evaluate_pool, assemble, load_bank) unchanged and adds
+Uses pyclad.analysis.bank_policies (evaluate_pool, assemble, load_bank) unchanged and adds
 per-product alarm rates of the five-family pool. One JSON per (benchmark, variant, offset).
 
     python paper/paper_numbers.py runs/bank OUT_DIR [workers]
@@ -13,7 +13,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from fepools.analysis import bank_policies as bp
+from pyclad.analysis import bank_policies as bp
 
 ROOT, OUT = sys.argv[1], sys.argv[2]
 WORKERS = int(sys.argv[3]) if len(sys.argv) > 3 else 5

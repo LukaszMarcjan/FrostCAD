@@ -65,34 +65,34 @@ from typing import Any, Callable
 import numpy as np
 import torch
 
-from fepools.callbacks.callback import Callback
-from fepools.callbacks.evaluation.concept_metric_evaluation import ConceptMetricCallback
-from fepools.callbacks.evaluation.memory_usage import MemoryUsageCallback
-from fepools.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
-from fepools.data.concept import Concept
-from fepools.data.datasets.concepts_dataset import ConceptsDataset
-from fepools.data.readers.visual_dataset_registry import (
+from pyclad.callbacks.callback import Callback
+from pyclad.callbacks.evaluation.concept_metric_evaluation import ConceptMetricCallback
+from pyclad.callbacks.evaluation.memory_usage import MemoryUsageCallback
+from pyclad.callbacks.evaluation.time_evaluation import TimeEvaluationCallback
+from pyclad.data.concept import Concept
+from pyclad.data.datasets.concepts_dataset import ConceptsDataset
+from pyclad.data.readers.visual_dataset_registry import (
     read_registered_visual_benchmark_dataset,
     resolve_visual_benchmark_root,
 )
-from fepools.data.readers.visual_dataset_ordering import resolve_benchmark_ordering_path
-from fepools.metrics.base.average_precision import AveragePrecision
-from fepools.metrics.base.f1_score import F1Score
-from fepools.metrics.base.roc_auc import RocAuc
-from fepools.metrics.continual.average_continual import ContinualAverage
-from fepools.metrics.continual.backward_transfer import BackwardTransfer
-from fepools.metrics.continual.diagonal_average import DiagonalAverage
-from fepools.metrics.continual.forward_transfer import ForwardTransfer
-from fepools.models.model import Model
-from fepools.output.output_writer import InfoProvider
-from fepools.scenarios.concept_aware import ConceptAwareScenario
-from fepools.scenarios.concept_incremental import ConceptIncrementalScenario
-from fepools.strategies.baselines.cumulative import CumulativeStrategy
-from fepools.strategies.baselines.naive import NaiveStrategy
-from fepools.strategies.baselines.ste import SingleTaskExpertStrategy
-from fepools.strategies.replay.buffers.adaptive_balanced import AdaptiveBalancedReplayBuffer
-from fepools.strategies.replay.replay import ReplayEnhancedStrategy
-from fepools.strategies.replay.selection.random import RandomSelection
+from pyclad.data.readers.visual_dataset_ordering import resolve_benchmark_ordering_path
+from pyclad.metrics.base.average_precision import AveragePrecision
+from pyclad.metrics.base.f1_score import F1Score
+from pyclad.metrics.base.roc_auc import RocAuc
+from pyclad.metrics.continual.average_continual import ContinualAverage
+from pyclad.metrics.continual.backward_transfer import BackwardTransfer
+from pyclad.metrics.continual.diagonal_average import DiagonalAverage
+from pyclad.metrics.continual.forward_transfer import ForwardTransfer
+from pyclad.models.model import Model
+from pyclad.output.output_writer import InfoProvider
+from pyclad.scenarios.concept_aware import ConceptAwareScenario
+from pyclad.scenarios.concept_incremental import ConceptIncrementalScenario
+from pyclad.strategies.baselines.cumulative import CumulativeStrategy
+from pyclad.strategies.baselines.naive import NaiveStrategy
+from pyclad.strategies.baselines.ste import SingleTaskExpertStrategy
+from pyclad.strategies.replay.buffers.adaptive_balanced import AdaptiveBalancedReplayBuffer
+from pyclad.strategies.replay.replay import ReplayEnhancedStrategy
+from pyclad.strategies.replay.selection.random import RandomSelection
 
 logger = logging.getLogger(__name__)
 
@@ -109,27 +109,27 @@ class ModelSpec:
 
 
 MODEL_SPECS: dict[str, ModelSpec] = {
-    "cfa": ModelSpec("fepools.models.cfa.cfa", "CFA", "fepools.models.cfa.config", "CFAConfig", 224),
+    "cfa": ModelSpec("pyclad.models.cfa.cfa", "CFA", "pyclad.models.cfa.config", "CFAConfig", 224),
     "fastflow": ModelSpec(
-        "fepools.models.fastflow.fastflow",
+        "pyclad.models.fastflow.fastflow",
         "FastFlow",
-        "fepools.models.fastflow.config",
+        "pyclad.models.fastflow.config",
         "FastFlowConfig",
         256,
     ),
-    "padim": ModelSpec("fepools.models.padim.padim", "PaDiM", "fepools.models.padim.config", "PaDiMConfig", 224),
+    "padim": ModelSpec("pyclad.models.padim.padim", "PaDiM", "pyclad.models.padim.config", "PaDiMConfig", 224),
     "patchcore": ModelSpec(
-        "fepools.models.patchcore.patchcore",
+        "pyclad.models.patchcore.patchcore",
         "PatchCore",
-        "fepools.models.patchcore.config",
+        "pyclad.models.patchcore.config",
         "PatchCoreConfig",
         224,
     ),
-    "stfpm": ModelSpec("fepools.models.stfpm.stfpm", "STFPM", "fepools.models.stfpm.config", "STFPMConfig", 256),
+    "stfpm": ModelSpec("pyclad.models.stfpm.stfpm", "STFPM", "pyclad.models.stfpm.config", "STFPMConfig", 256),
     "ucad": ModelSpec(
-        "fepools.models.ucad.ucad",
+        "pyclad.models.ucad.ucad",
         "UCAD",
-        "fepools.models.ucad.config",
+        "pyclad.models.ucad.config",
         "UCADConfig",
         224,
     ),
@@ -927,7 +927,7 @@ def set_global_seeds(seed: int, deterministic: bool = False) -> None:
         torch.cuda.manual_seed_all(seed)
     # determinism: added -- opt-in, see models/vision/determinism.py
     if deterministic:
-        from fepools.models.vision.determinism import enable_determinism
+        from pyclad.models.vision.determinism import enable_determinism
 
         report = enable_determinism()
         logger.info("Determinism pinned: %s", report)
@@ -1214,15 +1214,15 @@ def build_callbacks(
         if strategy is None or args is None:
             raise ValueError("Pixel-level evaluation requires the active strategy and parsed runner arguments")
 
-        from fepools.callbacks.evaluation.visual_pixel_concept_metric_callback import (
+        from pyclad.callbacks.evaluation.visual_pixel_concept_metric_callback import (
             VisualPixelConceptMetricCallback,
         )
-        from fepools.metrics.base.pixel_aupro import PixelAUPRO
-        from fepools.metrics.base.pixel_average_precision import PixelAveragePrecision
-        from fepools.metrics.base.pixel_dice_score import PixelDiceScore
-        from fepools.metrics.base.pixel_f1_score import PixelF1Score
-        from fepools.metrics.base.pixel_iou import PixelIoU
-        from fepools.metrics.base.pixel_roc_auc import PixelRocAuc
+        from pyclad.metrics.base.pixel_aupro import PixelAUPRO
+        from pyclad.metrics.base.pixel_average_precision import PixelAveragePrecision
+        from pyclad.metrics.base.pixel_dice_score import PixelDiceScore
+        from pyclad.metrics.base.pixel_f1_score import PixelF1Score
+        from pyclad.metrics.base.pixel_iou import PixelIoU
+        from pyclad.metrics.base.pixel_roc_auc import PixelRocAuc
 
         test_samples_by_concept = dataset.test_samples_by_concept()
         if not test_samples_by_concept and dataset.test_concepts():
@@ -1382,13 +1382,13 @@ def build_strategy(
     replaycad_config=None,
 ):
     if strategy_name == "ucad":
-        from fepools.models.ucad.ucad import UCAD
-        from fepools.strategies.vision.ucad import UCADStrategy
+        from pyclad.models.ucad.ucad import UCAD
+        from pyclad.strategies.vision.ucad import UCADStrategy
 
         if not isinstance(model, UCAD):
             raise ValueError(f"Strategy 'ucad' requires --model ucad, got {type(model).__name__}")
         return UCADStrategy(model)
-    if isinstance(model, _load_attr("fepools.models.ucad.ucad", "UCAD")):
+    if isinstance(model, _load_attr("pyclad.models.ucad.ucad", "UCAD")):
         raise ValueError("Model 'ucad' must be used with --strategy ucad")
     if strategy_name == "naive":
         return NaiveStrategy(model)
@@ -1407,7 +1407,7 @@ def build_strategy(
     if strategy_name == "replaycad":
         if replaycad_config is None:
             raise ValueError("ReplayCAD configuration is required for strategy='replaycad'")
-        from fepools.strategies.replaycad import ReplayCADMemory, ReplayCADStrategy
+        from pyclad.strategies.replaycad import ReplayCADMemory, ReplayCADStrategy
 
         return ReplayCADStrategy(model=model, memory=ReplayCADMemory(replaycad_config))
     if strategy_name == "ste":
@@ -1468,7 +1468,7 @@ def normalize_replaycad_args(args: argparse.Namespace) -> argparse.Namespace:
 def build_replaycad_config(args: argparse.Namespace, seed: int, output_path: pathlib.Path):
     if args.strategy != "replaycad":
         return None
-    from fepools.strategies.replaycad.config import ReplayCADConfig
+    from pyclad.strategies.replaycad.config import ReplayCADConfig
 
     if args.replaycad_artifact_dir is None:
         artifact_dir = output_path.parent / f"{output_path.stem}_artifacts"
@@ -1732,7 +1732,7 @@ if __name__ == "__main__":
         format="%(asctime)s  %(levelname)-8s  %(message)s",
         handlers=[logging.StreamHandler()],
     )
-    logging.getLogger("fepools.scenarios.concept_incremental").setLevel(logging.WARNING)
+    logging.getLogger("pyclad.scenarios.concept_incremental").setLevel(logging.WARNING)
     args = normalize_replaycad_args(args)
 
     if args.strategy == "ste" and args.n_runs > 1:
@@ -1771,11 +1771,11 @@ if __name__ == "__main__":
     dataset_load_started_at = time.perf_counter()
 
     if args.manifest_bench:
-        from fepools.data.datasets.manifest_bench_dataset import ManifestBenchDataset
+        from pyclad.data.datasets.manifest_bench_dataset import ManifestBenchDataset
 
         manifest_ordering = args.ordering_mode if args.ordering_mode else "easy_to_hard"
         logger.info(
-            "Loading manifest manifest: benchmark=%s, ordering=%s",
+            "Loading manifest: benchmark=%s, ordering=%s",
             args.benchmark,
             manifest_ordering,
         )

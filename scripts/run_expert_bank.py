@@ -57,7 +57,7 @@ def _load_module(filename: str, alias: str):
     return module
 
 
-_BASE = _load_module("run_continual_visual_ad.py", "fepools_visual_runner_base_bank")
+_BASE = _load_module("run_continual_visual_ad.py", "pyclad_visual_runner_base_bank")
 
 # The heterogeneous pool resized every image to the first family's size (PaDiM,
 # 224) and let each expert's own preprocessor take it from there; keep that, so
@@ -69,7 +69,7 @@ def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--benchmark", required=True)
     p.add_argument("--family", required=True, choices=sorted(_BASE.MODEL_SPECS.keys()))
-    p.add_argument("--root", default=None, help="benchmark root (default: registry / FEPOOLS_VISUAL_DATASETS_ROOT)")
+    p.add_argument("--root", default=None, help="benchmark root (default: registry / PYCLAD_VISUAL_DATASETS_ROOT)")
     p.add_argument("--master-seed", type=int, default=123)
     p.add_argument("--seed-offset", type=int, default=0, help="k-th seed of the master stream, as in the pool runs")
     p.add_argument("--holdout-fraction", type=float, default=0.2)
@@ -153,7 +153,7 @@ def state_bytes(obj, _seen=None, _depth=0) -> int:
 
 def _state_breakdown(expert) -> Dict[str, int]:
     """Arrays / tensors / frozen vs trainable modules (frozen = pretrained backbone)."""
-    from fepools.callbacks.evaluation.state_bytes_callback import state_bytes as breakdown
+    from pyclad.callbacks.evaluation.state_bytes_callback import state_bytes as breakdown
 
     return breakdown(expert)
 
@@ -212,7 +212,7 @@ def domain_features(images: np.ndarray, device: str, batch: int = 64) -> np.ndar
 
 def load_masks(args, root, test_concepts, size: int):
     """Ground-truth masks in the order of the test concepts, checked against labels."""
-    from fepools.callbacks.evaluation.visual_pixel_utils import (
+    from pyclad.callbacks.evaluation.visual_pixel_utils import (
         index_registered_visual_test_samples,
         load_ground_truth_mask,
     )

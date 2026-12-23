@@ -10,7 +10,7 @@ t, j = 1..T; R[j][j] taken at the step where product j was learned):
     BWT        = 1/(T-1) * sum_{j<T} (R[T][j] - R[j][j])                      (GEM, Lopez-Paz and Ranzato 2017)
     Forgetting = 1/(T-1) * sum_{j<T} (max_{l=j..T-1} R[l][j] - R[T][j])        (Chaudhry et al. 2018)
 Entries that are NaN are skipped; the mean is then over the products that remain.
-fepools.metrics.continual.backward_transfer / forgetting_measure are deliberately NOT used: the
+pyclad.metrics.continual.backward_transfer / forgetting_measure are deliberately NOT used: the
 first divides by T(T-1)/2 instead of T-1, the second takes the max over all rows, also those
 before the product was learned.
 
@@ -44,7 +44,7 @@ from sklearn.metrics import roc_auc_score
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_REPO = os.path.abspath(os.path.join(HERE, "..", ".."))  # repository root (holds runs/ after the experiments)
 sys.path.insert(0, os.path.join(DEFAULT_REPO, "src"))
-from fepools.analysis import bank_policies as bp  # noqa: E402  (used unchanged)
+from pyclad.analysis import bank_policies as bp  # noqa: E402  (used unchanged)
 
 BENCH = [("mvtec", "MVTec AD"), ("visa", "VisA"), ("mpdd", "MPDD"), ("dagm", "DAGM"), ("btech", "BTech")]
 BENCH5 = [b for b, _ in BENCH]

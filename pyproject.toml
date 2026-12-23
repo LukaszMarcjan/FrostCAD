@@ -3,14 +3,19 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "frozen-expert-pools"
+name = "frostcad"
 description = "Code for the paper FrostCAD: Frozen Expert Pools for Continual Industrial Anomaly Detection Without Task Labels"
 version = "1.0.0"
 readme = "README.md"
 license = { text = "MIT License" }
+authors = [
+    { name = "Łukasz Marcjan" },
+    { name = "Dorota Wilk-Kołodziejczyk" },
+    { name = "Roberto Corizzo" },
+]
 requires-python = ">=3.10"
-# The importable package `fepools` is a vendored subset of an MIT-licensed library
-# (name withheld for the double-blind review). See README.md, "Dependency choice".
+# The importable package is a vendored subset of pyCLAD (MIT), kept under its original
+# name `pyclad` so that the copied code runs unchanged. See README.md, "Dependency choice".
 dependencies = [
     "numpy>=2.0",
     "scipy>=1.10",
@@ -45,7 +50,11 @@ replaycad = [
 allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/fepools"]
+packages = ["src/pyclad"]
 
 [tool.black]
 line-length = 120
+
+[project.urls]
+Repository = "https://github.com/LukaszMarcjan/FrostCAD"
+pyCLAD = "https://github.com/lifelonglab/pyCLAD"
